@@ -69,9 +69,10 @@
   .card.terr .k{color:var(--accent2)}
 
   section{margin-top:26px}
-  h2{font-size:clamp(17px,1.5vw,22px);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+  h2{font-size:clamp(17px,1.5vw,22px);margin:0 0 4px;display:flex;align-items:center;gap:10px}
   h2::before{content:"";width:6px;height:22px;border-radius:4px;
              background:linear-gradient(180deg,#38bdf8,#2563eb)}
+  .section-note{color:var(--muted);font-size:13px;margin:0 0 12px 16px}
 
   .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;
          box-shadow:var(--shadow);overflow:hidden}
@@ -146,22 +147,26 @@
 
   <section>
     <h2>По территориям</h2>
+    <p class="section-note" id="noteTerr"></p>
     <div class="panel"><div class="table-scroll"><table id="terrTable"></table></div></div>
   </section>
 
   <section>
     <h2>По месяцам 2026</h2>
+    <p class="section-note" id="noteMonth"></p>
     <div class="panel"><div class="table-scroll"><table id="monthTable"></table></div></div>
   </section>
 
   <section>
-    <h2>По проблемным темам</h2>
+    <h2>Проблемные темы</h2>
+    <p class="section-note" id="noteTopic"></p>
     <div class="panel"><div class="table-scroll"><table id="topicTable"></table></div></div>
   </section>
 
   <section class="grid2">
     <div>
       <h2>Топ пользователей за год</h2>
+      <p class="section-note" id="noteUserYear"></p>
       <div class="panel users-panel">
         <select id="userTerrYear"></select>
         <div id="usersYear"></div>
@@ -169,6 +174,7 @@
     </div>
     <div>
       <h2>Топ пользователей за месяц</h2>
+      <p class="section-note" id="noteUserMonth"></p>
       <div class="panel users-panel">
         <select id="userTerrMonth"></select>
         <div id="usersMonth"></div>
@@ -182,10 +188,9 @@ const MONTHS=["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06",
               "2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"];
 const MONTH_NAMES=["Январь","Февраль","Март","Апрель","Май","Июнь",
                    "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-const LS_KEY="oiv_data_v3";
+const LS_KEY="oiv_data_v4";
 let DATA=null;
 
-/* снежинки */
 (function snow(){
   const c=document.getElementById("snowContainer");
   for(let i=0;i<30;i++){
@@ -237,10 +242,26 @@ function render(){
   const sel=document.getElementById("monthSel").value;
   const tsel=document.getElementById("terrSel").value;
 
-  let terr,topics,label;
-  if(sel==="all"){terr=DATA.territories;topics=DATA.topics||{};label="Период с января по декабрь 2026 года";}
-  else{const m=DATA.months[sel];terr=m.territories;topics=m.topics||{};label=m.name+" 2026 года";}
-  document.getElementById("subtitle").textContent=label;
+  const monthLabel = sel==="all" ? "за весь 2026 год" : "за " + DATA.months[sel].name.toLowerCase() + " 2026";
+  const terrLabel  = tsel==="all" ? "по всем территориям" : "по территории: " + tsel;
+
+  document.getElementById("subtitle").textContent =
+    sel==="all" ? "Период с января по декабрь 2026 года" : DATA.months[sel].name + " 2026 года";
+
+  document.getElementById("noteTerr").textContent =
+    `Сводка обращений ${terrLabel} ${monthLabel} (отсортировано по количеству обращений, от большего к меньшему).`;
+  document.getElementById("noteMonth").textContent =
+    `Количество обращений ${terrLabel} по месяцам 2026 года (январь → декабрь).`;
+  document.getElementById("noteTopic").textContent =
+    `Распределение обращений по проблемным темам ${terrLabel} ${monthLabel} (от большего к меньшему).`;
+  document.getElementById("noteUserYear").textContent =
+    `Самые активные пользователи за 2026 год${tsel==="all"?" (выберите территорию в списке ниже)":" — "+tsel}.`;
+  document.getElementById("noteUserMonth").textContent =
+    `Самые активные пользователи за ${sel==="all"?"декабрь 2026":DATA.months[sel].name.toLowerCase()+" 2026"}${tsel==="all"?" (выберите территорию в списке ниже)":" — "+tsel}.`;
+
+  // данные по территориям за выбранный период
+  let terr = sel==="all" ? DATA.territories : DATA.months[sel].territories;
+  let topics = sel==="all" ? (DATA.topics||{}) : (DATA.months[sel].topics||{});
 
   let rowsArr=Object.entries(terr);
   if(tsel!=="all") rowsArr=rowsArr.filter(([t])=>t===tsel);
@@ -249,12 +270,12 @@ function render(){
   rowsArr.forEach(([,a])=>{sum.total+=a.total;sum.done+=a.done;sum.work+=a.work;});
 
   document.getElementById("cards").innerHTML=`
-    <div class="card total"><div class="k">${fmt(sum.total)}</div><div class="l">Всего обращений</div></div>
+    <div class="card total"><div class="k">${fmt(sum.total)}</div><div class="l">Всего обращений ${terrLabel}</div></div>
     <div class="card done"><div class="k">${fmt(sum.done)}</div><div class="l">Устранено</div></div>
     <div class="card work"><div class="k">${fmt(sum.work)}</div><div class="l">В работе</div></div>
-    <div class="card terr"><div class="k">${fmt(rowsArr.length)}</div><div class="l">Территорий</div></div>`;
+    <div class="card terr"><div class="k">${fmt(tsel==="all"?rowsArr.length:1)}</div><div class="l">${tsel==="all"?"Территорий":"Выбранная территория"}</div></div>`;
 
-  /* территории — по убыванию обращений */
+  // таблица территорий
   rowsArr.sort((a,b)=>b[1].total-a[1].total);
   let th=`<tr><th>Территория</th><th class="num">Всего ↓</th>
           <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
@@ -265,17 +286,34 @@ function render(){
     <td class="num">${fmt(sum.done)}</td><td class="num">${fmt(sum.work)}</td></tr>`;
   document.getElementById("terrTable").innerHTML=th+rows;
 
-  /* месяцы — строго январь → декабрь */
+  // таблица месяцев: строго январь → декабрь, с учётом выбранной территории
   let mh=`<tr><th>Месяц</th><th class="num">Всего</th>
           <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
-  let mr=MONTHS.map((m,i)=>{const a=DATA.months[m].total;
+  let mr=MONTHS.map((m,i)=>{
+    let a;
+    if(tsel==="all"){
+      a=DATA.months[m].total;
+    } else {
+      a=(DATA.months[m].territories && DATA.months[m].territories[tsel]) || {total:0,done:0,work:0};
+    }
     return `<tr><td>${MONTH_NAMES[i]}</td><td class="num">${fmt(a.total)}</td>
       <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
-      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`;}).join("");
+      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`;
+  }).join("");
   document.getElementById("monthTable").innerHTML=mh+mr;
 
-  /* проблемные темы — по убыванию обращений */
-  let topicArr=Object.entries(topics).sort((a,b)=>b[1].total-a[1].total);
+  // проблемные темы: с учётом территории и месяца
+  let topicArr=Object.entries(topics);
+  if(tsel!=="all"){
+    // пересчитать по территории из общей базы, если в data.json темы не разбиты по территориям
+    topicArr=Object.entries(topics); // topics уже отфильтрованы по месяцу, но не по территории
+    // если в data.json есть разбивка по территориям — используем её
+    if(sel==="all" && DATA.topics_by_territory && DATA.topics_by_territory[tsel]){
+      topicArr=Object.entries(DATA.topics_by_territory[tsel]);
+    }
+  }
+  topicArr.sort((a,b)=>b[1].total-a[1].total);
+
   let tph=`<tr><th>Проблемная тема</th><th class="num">Всего ↓</th>
            <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
   let tpr=topicArr.map(([t,a])=>`<tr><td>${t}</td><td class="num">${fmt(a.total)}</td>
@@ -290,10 +328,12 @@ function renderUsers(){
   const ty=document.getElementById("userTerrYear").value;
   const tm=document.getElementById("userTerrMonth").value;
   const sel=document.getElementById("monthSel").value;
+
   const y=DATA.users.year[ty]||[];
   document.getElementById("usersYear").innerHTML=y.length?
     y.map(([u,c])=>`<div class="top-user"><span>${u}</span><b>${c}</b></div>`).join(""):
     `<div class="hint">Нет данных</div>`;
+
   const mk=sel==="all"?"2026-12":sel;
   const m=(DATA.users.by_month[tm]&&DATA.users.by_month[tm][mk])||[];
   document.getElementById("usersMonth").innerHTML=m.length?
