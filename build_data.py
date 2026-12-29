@@ -1,5 +1,4 @@
 # build_data.py  |  pip install openpyxl
-# Читает ВСЕ .xlsx файлы из папки и складывает в одну статистику data.json
 import json, re, glob
 from collections import Counter
 from datetime import datetime, date
@@ -41,7 +40,6 @@ def parse_date(v):
     return None
 
 def find_col(idx, *variants):
-    """Ищет столбец по нескольким возможным названиям."""
     for v in variants:
         for h, i in idx.items():
             if norm(h).lower() == norm(v).lower():
@@ -68,11 +66,12 @@ for src in files:
     header = [norm(c) for c in rows[0]]
     idx = {h: i for i, h in enumerate(header)}
 
-    c_num = find_col(idx, "Номер заявки")
+    c_num  = find_col(idx, "Номер заявки")
     c_date = find_col(idx, "Дата публикации сообщения", "Дата публикации")
     c_terr = find_col(idx, "Название объекта", "Объект")
     c_user = find_col(idx, "Пользователь")
     c_stat = find_col(idx, "Статус решения проблемы по заявке", "Статус")
+    c_topic= find_col(idx, "Проблемная тема", "Тема")
 
     for r in rows[1:]:
         if not r:
@@ -87,11 +86,15 @@ for src in files:
         m = dt.strftime("%Y-%m")
         if not m.startswith("2026-"):
             continue
+        topic = norm(r[c_topic]) if c_topic is not None and c_topic < len(r) else "Не указано"
+        if not topic:
+            topic = "Не указано"
         records.append({
             "id": str(r[c_num]) if c_num is not None and c_num < len(r) else "",
             "date": d, "month": m,
             "territory": norm(r[c_terr]) if c_terr is not None and c_terr < len(r) else "Не указано",
             "user": norm(r[c_user]) if c_user is not None and c_user < len(r) else "Аноним",
+            "topic": topic,
             "status_raw": norm(r[c_stat]) if c_stat is not None and c_stat < len(r) else "",
             "status": grp(r[c_stat]) if c_stat is not None and c_stat < len(r) else "work",
         })
@@ -99,6 +102,7 @@ for src in files:
 
 last_date = max(x["date"] for x in records) if records else None
 territories = sorted({x["territory"] for x in records if x["territory"]})
+topics = sorted({x["topic"] for x in records if x["topic"]})
 
 def agg(items):
     t = len(items)
@@ -111,6 +115,7 @@ out = {
     "total": agg(records),
     "territories": {t: agg([x for x in records if x["territory"] == t]) for t in territories},
     "months": {},
+    "topics": {t: agg([x for x in records if x["topic"] == t]) for t in topics},
     "users": {"year": {}, "by_month": {}},
 }
 
@@ -120,6 +125,7 @@ for m, name in zip(MONTHS, MONTH_NAMES):
         "name": name,
         "total": agg(items),
         "territories": {t: agg([x for x in items if x["territory"] == t]) for t in territories},
+        "topics": {t: agg([x for x in items if x["topic"] == t]) for t in topics},
     }
 
 for t in territories:
@@ -139,3 +145,4 @@ print("файлов:", len(files), "| записей:", len(records),
 for m, name in zip(MONTHS, MONTH_NAMES):
     a = out["months"][m]["total"]
     print(f"  {name:10s} всего={a['total']:4d}  устранено={a['done']:4d}  в работе={a['work']:4d}")
+print("Тем:", len(topics))
