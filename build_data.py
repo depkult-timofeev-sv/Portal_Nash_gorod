@@ -1,56 +1,112 @@
 # build_data.py  |  pip install openpyxl
-import json, re
+# Читает ВСЕ .xlsx файлы из папки и складывает в одну статистику data.json
+import json, re, glob
 from collections import Counter
+from datetime import datetime, date
 from openpyxl import load_workbook
 
-SRC = "ОИВ Сообщения 2026-12-28 ID-15116210.xlsx"
 OUT = "data.json"
 
 DONE = {"Проблема устранена", "Приняты меры", "Опровержение проблемы"}
-MONTHS = ["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06",
-          "2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]
+MONTHS = [f"2026-{m:02d}" for m in range(1, 13)]
 MONTH_NAMES = ["Январь","Февраль","Март","Апрель","Май","Июнь",
                "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"]
 
-def norm(s): return re.sub(r"\s+", " ", str(s or "")).strip()
-def grp(s):  return "done" if norm(s) in DONE else "work"
+def norm(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip()
 
-wb = load_workbook(SRC, data_only=True)
-ws = wb.active
-rows = list(ws.iter_rows(values_only=True))
-header = [norm(c) for c in rows[0]]
-idx = {h: i for i, h in enumerate(header)}
+def grp(s):
+    return "done" if norm(s) in DONE else "work"
 
-def col(r, name):
-    i = idx.get(name)
-    return r[i] if i is not None and i < len(r) else None
+def parse_date(v):
+    if isinstance(v, datetime):
+        return v
+    if isinstance(v, date):
+        return datetime(v.year, v.month, v.day)
+    if isinstance(v, (int, float)):
+        from openpyxl.utils.datetime import from_excel
+        try:
+            return from_excel(v)
+        except Exception:
+            return None
+    s = norm(v)
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d",
+                "%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(s[:19], fmt)
+        except ValueError:
+            continue
+    return None
+
+def find_col(idx, *variants):
+    """Ищет столбец по нескольким возможным названиям."""
+    for v in variants:
+        for h, i in idx.items():
+            if norm(h).lower() == norm(v).lower():
+                return i
+    for v in variants:
+        for h, i in idx.items():
+            if norm(v).lower() in norm(h).lower():
+                return i
+    return None
+
+files = sorted(glob.glob("*.xlsx"))
+if not files:
+    raise SystemExit("В папке нет .xlsx файлов")
 
 records = []
-for r in rows[1:]:
-    if not r or not col(r, "Номер заявки"): continue
-    date = col(r, "Дата публикации сообщения")
-    if not date: continue
-    d = date.strftime("%Y-%m-%d") if hasattr(date, "strftime") else str(date)[:10]
-    m = d[:7]
-    if not m.startswith("2026-"): continue
-    records.append({
-        "id": str(col(r, "Номер заявки")),
-        "date": d, "month": m,
-        "territory": norm(col(r, "Название объекта")) or "Не указано",
-        "user": norm(col(r, "Пользователь")) or "Аноним",
-        "status_raw": norm(col(r, "Статус решения проблемы по заявке")),
-        "status": grp(col(r, "Статус решения проблемы по заявке")),
-    })
+skipped = 0
+
+for src in files:
+    wb = load_workbook(src, data_only=True)
+    ws = wb.active
+    rows = list(ws.iter_rows(values_only=True))
+    if not rows:
+        continue
+    header = [norm(c) for c in rows[0]]
+    idx = {h: i for i, h in enumerate(header)}
+
+    c_num = find_col(idx, "Номер заявки")
+    c_date = find_col(idx, "Дата публикации сообщения", "Дата публикации")
+    c_terr = find_col(idx, "Название объекта", "Объект")
+    c_user = find_col(idx, "Пользователь")
+    c_stat = find_col(idx, "Статус решения проблемы по заявке", "Статус")
+
+    for r in rows[1:]:
+        if not r:
+            continue
+        if c_num is not None and (c_num >= len(r) or not r[c_num]):
+            continue
+        dt = parse_date(r[c_date]) if c_date is not None and c_date < len(r) else None
+        if not dt:
+            skipped += 1
+            continue
+        d = dt.strftime("%Y-%m-%d")
+        m = dt.strftime("%Y-%m")
+        if not m.startswith("2026-"):
+            continue
+        records.append({
+            "id": str(r[c_num]) if c_num is not None and c_num < len(r) else "",
+            "date": d, "month": m,
+            "territory": norm(r[c_terr]) if c_terr is not None and c_terr < len(r) else "Не указано",
+            "user": norm(r[c_user]) if c_user is not None and c_user < len(r) else "Аноним",
+            "status_raw": norm(r[c_stat]) if c_stat is not None and c_stat < len(r) else "",
+            "status": grp(r[c_stat]) if c_stat is not None and c_stat < len(r) else "work",
+        })
+    print(f"Прочитан: {src}")
 
 last_date = max(x["date"] for x in records) if records else None
-territories = sorted({x["territory"] for x in records})
+territories = sorted({x["territory"] for x in records if x["territory"]})
 
 def agg(items):
-    t = len(items); d = sum(1 for x in items if x["status"] == "done")
+    t = len(items)
+    d = sum(1 for x in items if x["status"] == "done")
     return {"total": t, "done": d, "work": t - d}
 
 out = {
-    "generated_from": SRC,
+    "generated_from": ", ".join(files),
     "last_date": last_date,
     "total": agg(records),
     "territories": {t: agg([x for x in records if x["territory"] == t]) for t in territories},
@@ -61,7 +117,8 @@ out = {
 for m, name in zip(MONTHS, MONTH_NAMES):
     items = [x for x in records if x["month"] == m]
     out["months"][m] = {
-        "name": name, "total": agg(items),
+        "name": name,
+        "total": agg(items),
         "territories": {t: agg([x for x in items if x["territory"] == t]) for t in territories},
     }
 
@@ -76,4 +133,9 @@ for t in territories:
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(out, f, ensure_ascii=False, indent=2)
 
-print("OK ->", OUT, "| записей:", len(records), "| последняя дата:", last_date)
+print("OK ->", OUT)
+print("файлов:", len(files), "| записей:", len(records),
+      "| пропущено без даты:", skipped, "| последняя дата:", last_date)
+for m, name in zip(MONTHS, MONTH_NAMES):
+    a = out["months"][m]["total"]
+    print(f"  {name:10s} всего={a['total']:4d}  устранено={a['done']:4d}  в работе={a['work']:4d}")
