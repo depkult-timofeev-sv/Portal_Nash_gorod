@@ -3,140 +3,192 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Статистика по порталу «Наш город»</title>
+<title>Статистика по порталу «Наш город» — ГАУК г. Москвы «Парки Москвы»</title>
 <style>
   :root{
-    --bg:#f4f7fb; --card:#ffffff; --card2:#eef3fa; --txt:#16233a; --muted:#5b6b82;
-    --done:#15803d; --work:#b45309; --accent:#0ea5e9; --line:#dbe5f0;
-    --red:#dc2626; --green:#16a34a;
+    --bg1:#eaf4ff; --bg2:#f7fbff; --card:#ffffff; --card2:#eef4fb;
+    --txt:#132238; --muted:#5c6f88; --line:#d7e3f1;
+    --accent:#0ea5e9; --accent2:#2563eb;
+    --done:#15803d; --doneBg:#dcfce7;
+    --work:#b45309; --workBg:#fef3c7;
+    --shadow:0 10px 30px rgba(37,99,235,.08);
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
-       background:linear-gradient(180deg,#eaf4ff 0%, #f7fbff 40%, #ffffff 100%);
-       color:var(--txt);min-height:100vh;position:relative;overflow-x:hidden}
-  /* новогодние снежинки */
-  .snow{position:fixed;top:-10px;color:#9ec9ff;font-size:18px;opacity:.6;pointer-events:none;
-        animation:fall linear infinite;z-index:0}
-  @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
-  header{padding:28px 24px 8px;max-width:1200px;margin:0 auto;position:relative;z-index:1}
-  h1{margin:0 0 6px;font-size:28px;letter-spacing:.2px}
-  .sub{color:var(--muted);font-size:14px}
-  .clock{position:absolute;right:24px;top:28px;font-size:14px;color:var(--muted);
-         background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
-  main{max-width:1200px;margin:0 auto;padding:12px 24px 60px;position:relative;z-index:1}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;
-        box-shadow:0 6px 18px rgba(14,165,233,.06)}
-  .card .k{font-size:34px;font-weight:800}
-  .card .l{color:var(--muted);font-size:13px;margin-top:4px}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, #dbeafe 0%, transparent 60%),
+      radial-gradient(900px 500px at 10% 0%, #e0f2fe 0%, transparent 55%),
+      linear-gradient(180deg,var(--bg1),var(--bg2));
+    min-height:100vh;overflow-x:hidden;
+  }
+  .snow{position:fixed;top:-20px;color:#8ec5ff;font-size:16px;opacity:.55;
+        pointer-events:none;animation:fall linear infinite;z-index:0}
+  @keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+
+  .wrap{width:100%;max-width:none;padding:22px clamp(14px,3vw,48px) 70px;position:relative;z-index:1}
+
+  .org{
+    text-align:center;margin-bottom:8px;
+    font-size:clamp(15px,1.4vw,20px);font-weight:700;
+    color:#1e3a8a;letter-spacing:.2px;
+  }
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  h1{margin:0;font-size:clamp(22px,2.4vw,36px);line-height:1.1}
+  .sub{color:var(--muted);font-size:clamp(13px,1.1vw,15px);margin-top:6px}
+  .clock{
+    background:linear-gradient(135deg,#ffffff,#eef6ff);
+    border:1px solid var(--line);border-radius:999px;padding:8px 16px;
+    font-size:clamp(12px,1vw,14px);color:#334155;box-shadow:var(--shadow);white-space:nowrap
+  }
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 4px}
+  select,button{
+    background:var(--card);color:var(--txt);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer;
+    box-shadow:0 2px 8px rgba(37,99,235,.05);transition:.15s
+  }
+  select:hover,button:hover{border-color:#9cc9f5;transform:translateY(-1px)}
+
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 8px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:18px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden
+  }
+  .card::after{
+    content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;
+    border-radius:50%;background:radial-gradient(circle,#dbeafe,transparent 70%);opacity:.9
+  }
+  .card .k{font-size:clamp(26px,2.6vw,42px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .card .l{color:var(--muted);font-size:13px;margin-top:8px}
+  .card.total .k{color:#0f172a}
   .card.done .k{color:var(--done)}
   .card.work .k{color:var(--work)}
-  section{margin-top:32px}
-  h2{font-size:19px;margin:0 0 12px;border-left:4px solid var(--accent);padding-left:10px}
-  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;
-        overflow:hidden;font-size:14px;box-shadow:0 6px 18px rgba(14,165,233,.05)}
-  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
-  th{background:var(--card2);color:var(--muted);font-weight:700;font-size:12px;
-     text-transform:uppercase;letter-spacing:.03em;cursor:pointer;user-select:none}
-  th:hover{color:var(--txt)}
-  th .arrow{font-size:11px;opacity:.7}
+  .card.terr .k{color:var(--accent2)}
+
+  section{margin-top:26px}
+  h2{font-size:clamp(17px,1.5vw,22px);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:6px;height:22px;border-radius:4px;
+             background:linear-gradient(180deg,#38bdf8,#2563eb)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;
+         box-shadow:var(--shadow);overflow:hidden}
+  .table-scroll{width:100%;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:clamp(13px,1vw,15px)}
+  th,td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{background:linear-gradient(180deg,#f3f8ff,#e9f2fd);color:#475569;
+     font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
   tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#f6fbff}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
-  .pill.done{background:#dcfce7;color:#166534}
-  .pill.work{background:#fef3c7;color:#92400e}
-  .bar{height:8px;border-radius:6px;background:#e2e8f0;overflow:hidden;min-width:80px}
-  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#0ea5e9)}
-  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-  select,button{background:var(--card);color:var(--txt);border:1px solid var(--line);
-                border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
-  button.primary{background:var(--accent);color:#fff;border:none;font-weight:700}
+  tr.total-row td{font-weight:800;background:#f3f8ff}
+
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.done{background:var(--doneBg);color:var(--done)}
+  .pill.work{background:var(--workBg);color:var(--work)}
+
+  .bar{height:10px;border-radius:999px;background:#e5eef8;overflow:hidden;min-width:120px}
+  .bar>i{display:block;height:100%;border-radius:999px;
+         background:linear-gradient(90deg,#38bdf8,#2563eb)}
+
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:800px){.grid2{grid-template-columns:1fr}.clock{position:static;display:inline-block;margin-top:8px}}
-  .hint{color:var(--muted);font-size:13px;margin-top:6px}
-  .top-user{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .users-panel{padding:16px 18px}
+  .users-panel select{width:100%;margin-bottom:10px}
+  .top-user{display:flex;justify-content:space-between;gap:12px;padding:8px 0;
+            border-bottom:1px dashed var(--line);font-size:14px}
   .top-user:last-child{border-bottom:none}
-  .hidden{display:none}
-  input[type=number],input[type=text]{width:100%;background:var(--card2);color:var(--txt);
-    border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
-  .snowman{position:fixed;right:18px;bottom:12px;font-size:40px;z-index:0;opacity:.85;pointer-events:none}
+  .top-user b{color:var(--accent2)}
+
+  .hint{color:var(--muted);font-size:13px;margin-top:8px}
+  .snowman{position:fixed;right:14px;bottom:10px;font-size:44px;opacity:.85;
+           pointer-events:none;z-index:0;filter:drop-shadow(0 6px 10px rgba(37,99,235,.15))}
+
+  @media (max-width:1100px){
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid2{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .wrap{padding:16px 12px 50px}
+    header{flex-direction:column;align-items:stretch}
+    .clock{align-self:flex-start}
+    .cards{grid-template-columns:1fr 1fr;gap:10px}
+    .card{padding:14px}
+    .card .k{font-size:28px}
+    .controls select{flex:1 1 auto}
+    th,td{padding:10px 10px;font-size:12px}
+    .bar{min-width:70px}
+    .snowman{font-size:34px}
+  }
 </style>
 </head>
 <body>
 <div id="snowContainer"></div>
 <div class="snowman">⛄</div>
 
-<header>
-  <h1>Статистика по порталу «Наш город»</h1>
-  <div class="sub" id="subtitle">Период с января по декабрь</div>
-  <div class="clock" id="clock"></div>
-</header>
+<div class="wrap">
+  <div class="org">ГАУК г. Москвы «Парки Москвы»</div>
+  <header>
+    <div>
+      <h1>Статистика по порталу «Наш город»</h1>
+      <div class="sub" id="subtitle">Период с января по декабрь 2026 года</div>
+    </div>
+    <div class="clock" id="clock"></div>
+  </header>
 
-<main>
   <div class="controls">
     <select id="monthSel"></select>
     <select id="terrSel"><option value="all">Все территории</option></select>
-    <button id="editBtn" class="primary">✎ Редактировать данные</button>
   </div>
 
-  <div id="view">
-    <div class="cards" id="cards"></div>
+  <div class="cards" id="cards"></div>
 
-    <section>
-      <h2>По территориям</h2>
-      <table id="terrTable"></table>
-      <div class="hint">Клик по заголовку столбца — сортировка. По умолчанию — по числу обращений (больше → меньше).</div>
-    </section>
+  <section>
+    <h2>По территориям</h2>
+    <div class="panel"><div class="table-scroll"><table id="terrTable"></table></div></div>
+  </section>
 
-    <section>
-      <h2>По месяцам 2026</h2>
-      <table id="monthTable"></table>
-      <div class="hint">Клик по заголовку — сортировка по количеству обращений.</div>
-    </section>
+  <section>
+    <h2>По месяцам 2026</h2>
+    <div class="panel"><div class="table-scroll"><table id="monthTable"></table></div></div>
+  </section>
 
-    <section class="grid2">
-      <div>
-        <h2>Топ пользователей за год</h2>
+  <section>
+    <h2>По проблемным темам</h2>
+    <div class="panel"><div class="table-scroll"><table id="topicTable"></table></div></div>
+  </section>
+
+  <section class="grid2">
+    <div>
+      <h2>Топ пользователей за год</h2>
+      <div class="panel users-panel">
         <select id="userTerrYear"></select>
         <div id="usersYear"></div>
       </div>
-      <div>
-        <h2>Топ пользователей за месяц</h2>
+    </div>
+    <div>
+      <h2>Топ пользователей за месяц</h2>
+      <div class="panel users-panel">
         <select id="userTerrMonth"></select>
         <div id="usersMonth"></div>
       </div>
-    </section>
-  </div>
-
-  <div id="editor" class="hidden">
-    <h2>Редактор статистики (модератор)</h2>
-    <p class="hint">Внесите цифры и нажмите «Сохранить» — данные сохранятся в браузере.
-       Для обновления у всех: «Экспорт data.json» → заменить файл в репозитории.</p>
-    <div id="editFields"></div>
-    <div class="controls" style="margin-top:14px">
-      <button class="primary" id="saveBtn">Сохранить</button>
-      <button id="exportBtn">⬇ Экспорт data.json</button>
-      <button id="importBtn">⬆ Импорт data.json</button>
-      <input type="file" id="fileInput" accept=".json" class="hidden">
-      <button id="cancelBtn">Отмена</button>
     </div>
-  </div>
-</main>
+  </section>
+</div>
 
 <script>
 const MONTHS=["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06",
               "2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"];
 const MONTH_NAMES=["Январь","Февраль","Март","Апрель","Май","Июнь",
                    "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-const LS_KEY="oiv_data_v2";
+const LS_KEY="oiv_data_v3";
 let DATA=null;
-let sortTerr={key:"total",dir:-1};   // по умолчанию total ↓
-let sortMonth={key:"total",dir:-1};
 
 /* снежинки */
 (function snow(){
   const c=document.getElementById("snowContainer");
-  for(let i=0;i<28;i++){
+  for(let i=0;i<30;i++){
     const s=document.createElement("div");
     s.className="snow";
     s.textContent=["❄","❅","❆"][i%3];
@@ -148,7 +200,6 @@ let sortMonth={key:"total",dir:-1};
   }
 })();
 
-/* часы */
 function tick(){
   const d=new Date();
   document.getElementById("clock").textContent=
@@ -178,13 +229,6 @@ function initUI(){
   const ty=document.getElementById("userTerrYear"),tm=document.getElementById("userTerrMonth");
   ty.innerHTML=opts;tm.innerHTML=opts;
   ty.onchange=renderUsers;tm.onchange=renderUsers;
-
-  document.getElementById("editBtn").onclick=()=>toggleEdit(true);
-  document.getElementById("cancelBtn").onclick=()=>toggleEdit(false);
-  document.getElementById("saveBtn").onclick=saveEdit;
-  document.getElementById("exportBtn").onclick=exportJSON;
-  document.getElementById("importBtn").onclick=()=>document.getElementById("fileInput").click();
-  document.getElementById("fileInput").onchange=importJSON;
 }
 
 const fmt=n=>new Intl.NumberFormat("ru-RU").format(n);
@@ -193,79 +237,51 @@ function render(){
   const sel=document.getElementById("monthSel").value;
   const tsel=document.getElementById("terrSel").value;
 
-  let total,terr,label;
-  if(sel==="all"){total=DATA.total;terr=DATA.territories;label="Период с января по декабрь";}
-  else{const m=DATA.months[sel];total=m.total;terr=m.territories;label=m.name+" 2026";}
+  let terr,topics,label;
+  if(sel==="all"){terr=DATA.territories;topics=DATA.topics||{};label="Период с января по декабрь 2026 года";}
+  else{const m=DATA.months[sel];terr=m.territories;topics=m.topics||{};label=m.name+" 2026 года";}
   document.getElementById("subtitle").textContent=label;
 
-  // фильтр по территории
   let rowsArr=Object.entries(terr);
   if(tsel!=="all") rowsArr=rowsArr.filter(([t])=>t===tsel);
 
-  // карточки с учётом фильтра территории
   const sum={total:0,done:0,work:0};
   rowsArr.forEach(([,a])=>{sum.total+=a.total;sum.done+=a.done;sum.work+=a.work;});
 
   document.getElementById("cards").innerHTML=`
-    <div class="card"><div class="k">${fmt(sum.total)}</div><div class="l">Всего обращений</div></div>
+    <div class="card total"><div class="k">${fmt(sum.total)}</div><div class="l">Всего обращений</div></div>
     <div class="card done"><div class="k">${fmt(sum.done)}</div><div class="l">Устранено</div></div>
     <div class="card work"><div class="k">${fmt(sum.work)}</div><div class="l">В работе</div></div>
-    <div class="card"><div class="k">${fmt(rowsArr.length)}</div><div class="l">Территорий</div></div>`;
+    <div class="card terr"><div class="k">${fmt(rowsArr.length)}</div><div class="l">Территорий</div></div>`;
 
-  // сортировка территорий
-  rowsArr.sort((a,b)=>{
-    const va=sortTerr.key==="total"?a[1].total:sortTerr.key==="done"?a[1].done:
-             sortTerr.key==="work"?a[1].work:(a[1].done/Math.max(a[1].total,1));
-    const vb=sortTerr.key==="total"?b[1].total:sortTerr.key==="done"?b[1].done:
-             sortTerr.key==="work"?b[1].work:(b[1].done/Math.max(b[1].total,1));
-    return (va-vb)*sortTerr.dir;
-  });
-
-  const arrow=k=>sortTerr.key===k?(sortTerr.dir<0?" ↓":" ↑"):"";
-  let th=`<tr>
-    <th>Территория</th>
-    <th class="num" data-sort="total">Всего${arrow("total")}</th>
-    <th class="num" data-sort="done">Устранено${arrow("done")}</th>
-    <th class="num" data-sort="work">В работе${arrow("work")}</th>
-    <th>Доля устранённых</th></tr>`;
-  let rows=rowsArr.map(([t,a])=>{
-    const pct=a.total?Math.round(a.done/a.total*100):0;
-    return `<tr><td>${t}</td><td class="num">${fmt(a.total)}</td>
-      <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
-      <td class="num"><span class="pill work">${fmt(a.work)}</span></td>
-      <td><div class="bar"><i style="width:${pct}%"></i></div><span class="hint">${pct}%</span></td></tr>`;
-  }).join("");
-  rows+=`<tr><td><b>Итого</b></td><td class="num"><b>${fmt(sum.total)}</b></td>
-    <td class="num"><b>${fmt(sum.done)}</b></td><td class="num"><b>${fmt(sum.work)}</b></td><td></td></tr>`;
-  document.getElementById("terrTable").innerHTML=th+rows;
-  document.querySelectorAll("#terrTable th[data-sort]").forEach(el=>{
-    el.onclick=()=>{const k=el.dataset.sort;
-      if(sortTerr.key===k)sortTerr.dir*=-1;else{sortTerr.key=k;sortTerr.dir=-1;}
-      render();};
-  });
-
-  // таблица месяцев
-  let mArr=MONTHS.map((m,i)=>({m,name:MONTH_NAMES[i],...DATA.months[m].total}));
-  mArr.sort((a,b)=>{
-    const va=sortMonth.key==="total"?a.total:sortMonth.key==="done"?a.done:a.work;
-    const vb=sortMonth.key==="total"?b.total:sortMonth.key==="done"?b.done:b.work;
-    return (va-vb)*sortMonth.dir;
-  });
-  const marr=k=>sortMonth.key===k?(sortMonth.dir<0?" ↓":" ↑"):"";
-  let mh=`<tr>
-    <th>Месяц</th>
-    <th class="num" data-sort="total">Всего${marr("total")}</th>
-    <th class="num" data-sort="done">Устранено${marr("done")}</th>
-    <th class="num" data-sort="work">В работе${marr("work")}</th></tr>`;
-  let mr=mArr.map(a=>`<tr><td>${a.name}</td><td class="num">${fmt(a.total)}</td>
+  /* территории — по убыванию обращений */
+  rowsArr.sort((a,b)=>b[1].total-a[1].total);
+  let th=`<tr><th>Территория</th><th class="num">Всего ↓</th>
+          <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
+  let rows=rowsArr.map(([t,a])=>`<tr><td>${t}</td><td class="num">${fmt(a.total)}</td>
       <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
       <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`).join("");
+  rows+=`<tr class="total-row"><td>Итого</td><td class="num">${fmt(sum.total)}</td>
+    <td class="num">${fmt(sum.done)}</td><td class="num">${fmt(sum.work)}</td></tr>`;
+  document.getElementById("terrTable").innerHTML=th+rows;
+
+  /* месяцы — строго январь → декабрь */
+  let mh=`<tr><th>Месяц</th><th class="num">Всего</th>
+          <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
+  let mr=MONTHS.map((m,i)=>{const a=DATA.months[m].total;
+    return `<tr><td>${MONTH_NAMES[i]}</td><td class="num">${fmt(a.total)}</td>
+      <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
+      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`;}).join("");
   document.getElementById("monthTable").innerHTML=mh+mr;
-  document.querySelectorAll("#monthTable th[data-sort]").forEach(el=>{
-    el.onclick=()=>{const k=el.dataset.sort;
-      if(sortMonth.key===k)sortMonth.dir*=-1;else{sortMonth.key=k;sortMonth.dir=-1;}
-      render();};
-  });
+
+  /* проблемные темы — по убыванию обращений */
+  let topicArr=Object.entries(topics).sort((a,b)=>b[1].total-a[1].total);
+  let tph=`<tr><th>Проблемная тема</th><th class="num">Всего ↓</th>
+           <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
+  let tpr=topicArr.map(([t,a])=>`<tr><td>${t}</td><td class="num">${fmt(a.total)}</td>
+      <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
+      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`).join("");
+  document.getElementById("topicTable").innerHTML=tph+tpr;
 
   renderUsers();
 }
@@ -285,50 +301,6 @@ function renderUsers(){
     `<div class="hint">Нет данных за месяц</div>`;
 }
 
-/* редактор */
-let EDIT=null;
-function toggleEdit(on){
-  document.getElementById("view").classList.toggle("hidden",on);
-  document.getElementById("editor").classList.toggle("hidden",!on);
-  document.getElementById("editBtn").classList.toggle("hidden",on);
-  if(on){EDIT=JSON.parse(JSON.stringify(DATA));renderEdit();}
-}
-function renderEdit(){
-  const t=Object.keys(EDIT.territories);
-  let h=`<h3>Итог за год (по ${EDIT.last_date})</h3>
-    <table><tr><th>Территория</th><th>Всего</th><th>Устранено</th><th>В работе</th></tr>`;
-  t.forEach(ter=>{const a=EDIT.territories[ter];
-    h+=`<tr><td>${ter}</td>
-      <td><input type="number" data-k="terr" data-t="${ter}" data-f="total" value="${a.total}"></td>
-      <td><input type="number" data-k="terr" data-t="${ter}" data-f="done" value="${a.done}"></td>
-      <td><input type="number" data-k="terr" data-t="${ter}" data-f="work" value="${a.work}"></td></tr>`;});
-  h+=`</table><h3>Всего за год</h3>
-    <table><tr><th>Всего</th><th>Устранено</th><th>В работе</th></tr>
-    <tr><td><input type="number" data-k="total" data-f="total" value="${EDIT.total.total}"></td>
-        <td><input type="number" data-k="total" data-f="done" value="${EDIT.total.done}"></td>
-        <td><input type="number" data-k="total" data-f="work" value="${EDIT.total.work}"></td></tr></table>`;
-  document.getElementById("editFields").innerHTML=h;
-}
-function saveEdit(){
-  document.querySelectorAll("#editFields input").forEach(inp=>{
-    const v=inp.type==="number"?Number(inp.value)||0:inp.value;
-    if(inp.dataset.k==="terr")EDIT.territories[inp.dataset.t][inp.dataset.f]=v;
-    else if(inp.dataset.k==="total")EDIT.total[inp.dataset.f]=v;
-  });
-  DATA=EDIT;localStorage.setItem(LS_KEY,JSON.stringify(DATA));
-  toggleEdit(false);render();
-}
-function exportJSON(){
-  const b=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="data.json";a.click();
-}
-function importJSON(e){
-  const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{DATA=JSON.parse(r.result);localStorage.setItem(LS_KEY,JSON.stringify(DATA));
-    toggleEdit(false);render();};
-  r.readAsText(f);
-}
 load();
 </script>
 </body>
