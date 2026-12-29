@@ -1,119 +1,210 @@
-# build_data.py  |  pip install openpyxl
-import json, re
-from collections import Counter
-from datetime import datetime, date
-from openpyxl import load_workbook
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ОИВ · Сообщения 2026</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--txt:#e2e8f0;--muted:#94a3b8;
+        --done:#22c55e;--work:#f59e0b;--accent:#38bdf8;--line:#334155}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--txt)}
+  header{padding:28px 24px 12px;max-width:1200px;margin:0 auto}
+  h1{margin:0 0 6px;font-size:26px}.sub{color:var(--muted);font-size:14px}
+  main{max-width:1200px;margin:0 auto;padding:16px 24px 60px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card .k{font-size:34px;font-weight:700}.card .l{color:var(--muted);font-size:13px;margin-top:4px}
+  .card.done .k{color:var(--done)}.card.work .k{color:var(--work)}
+  section{margin-top:34px}
+  h2{font-size:19px;margin:0 0 12px;border-left:4px solid var(--accent);padding-left:10px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:14px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--card2);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.done{background:rgba(34,197,94,.18);color:#86efac}
+  .pill.work{background:rgba(245,158,11,.18);color:#fcd34d}
+  .bar{height:8px;border-radius:6px;background:#334155;overflow:hidden;min-width:70px}
+  .bar>i{display:block;height:100%;background:var(--accent)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  select,button{background:var(--card2);color:var(--txt);border:1px solid var(--line);
+                border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+  button.primary{background:var(--accent);color:#082f49;border:none;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+  .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  .top-user{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .top-user:last-child{border-bottom:none}.hidden{display:none}
+  input[type=number],input[type=text]{width:100%;background:var(--card2);color:var(--txt);
+    border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ОИВ · Сообщения 2026</h1>
+  <div class="sub" id="subtitle">Загрузка…</div>
+</header>
+<main>
+  <div class="controls">
+    <select id="monthSel"></select>
+    <button id="editBtn" class="primary">✎ Редактировать данные</button>
+  </div>
 
-SRC = "ОИВ Сообщения 2026-12-28 ID-15116210.xlsx"
-OUT = "data.json"
+  <div id="view">
+    <div class="cards" id="cards"></div>
+    <section><h2>По территориям</h2><table id="terrTable"></table></section>
+    <section><h2>По месяцам 2026</h2><table id="monthTable"></table></section>
+    <section class="grid2">
+      <div><h2>Топ пользователей за год</h2>
+        <select id="userTerrYear"></select><div id="usersYear"></div></div>
+      <div><h2>Топ пользователей за месяц</h2>
+        <select id="userTerrMonth"></select><div id="usersMonth"></div></div>
+    </section>
+  </div>
 
-DONE = {"Проблема устранена", "Приняты меры", "Опровержение проблемы"}
-MONTHS = [f"2026-{m:02d}" for m in range(1, 13)]
-MONTH_NAMES = ["Январь","Февраль","Март","Апрель","Май","Июнь",
-               "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"]
+  <div id="editor" class="hidden">
+    <h2>Редактор статистики (модератор)</h2>
+    <p class="hint">Внесите цифры и нажмите «Сохранить» — данные сохранятся в браузере.
+       Для обновления у всех: «Экспорт data.json» → заменить файл в репозитории.</p>
+    <div id="editFields"></div>
+    <div class="controls" style="margin-top:14px">
+      <button class="primary" id="saveBtn">Сохранить</button>
+      <button id="exportBtn">⬇ Экспорт data.json</button>
+      <button id="importBtn">⬆ Импорт data.json</button>
+      <input type="file" id="fileInput" accept=".json" class="hidden">
+      <button id="cancelBtn">Отмена</button>
+    </div>
+  </div>
+</main>
 
-def norm(s):
-    return re.sub(r"\s+", " ", str(s or "")).strip()
+<script>
+const MONTHS=["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06",
+              "2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"];
+const MONTH_NAMES=["Январь","Февраль","Март","Апрель","Май","Июнь",
+                   "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const LS_KEY="oiv_data_v1";
+let DATA=null;
 
-def grp(s):
-    return "done" if norm(s) in DONE else "work"
+async function load(){
+  const local=localStorage.getItem(LS_KEY);
+  if(local){DATA=JSON.parse(local);}
+  else{const r=await fetch("data.json",{cache:"no-store"});DATA=await r.json();}
+  initUI();render();
+}
+function initUI(){
+  const ms=document.getElementById("monthSel");
+  ms.innerHTML=`<option value="all">Весь год</option>`+
+    MONTHS.map((m,i)=>`<option value="${m}">${MONTH_NAMES[i]} 2026</option>`).join("");
+  ms.onchange=render;
+  const opts=Object.keys(DATA.territories).map(t=>`<option>${t}</option>`).join("");
+  const ty=document.getElementById("userTerrYear"),tm=document.getElementById("userTerrMonth");
+  ty.innerHTML=opts;tm.innerHTML=opts;ty.onchange=renderUsers;tm.onchange=renderUsers;
+  document.getElementById("editBtn").onclick=()=>toggleEdit(true);
+  document.getElementById("cancelBtn").onclick=()=>toggleEdit(false);
+  document.getElementById("saveBtn").onclick=saveEdit;
+  document.getElementById("exportBtn").onclick=exportJSON;
+  document.getElementById("importBtn").onclick=()=>document.getElementById("fileInput").click();
+  document.getElementById("fileInput").onchange=importJSON;
+}
+const fmt=n=>new Intl.NumberFormat("ru-RU").format(n);
 
-def parse_date(v):
-    """Возвращает datetime или None. Поддерживает datetime, date, строки."""
-    if isinstance(v, datetime):
-        return v
-    if isinstance(v, date):
-        return datetime(v.year, v.month, v.day)
-    if isinstance(v, (int, float)):
-        # Excel serial date
-        from openpyxl.utils.datetime import from_excel
-        try:
-            return from_excel(v)
-        except Exception:
-            return None
-    s = norm(v)
-    if not s:
-        return None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d",
-                "%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M", "%d.%m.%Y"):
-        try:
-            return datetime.strptime(s[:19], fmt)
-        except ValueError:
-            continue
-    return None
+function render(){
+  const sel=document.getElementById("monthSel").value;
+  let total,terr,label;
+  if(sel==="all"){total=DATA.total;terr=DATA.territories;label=`с начала года по ${DATA.last_date}`;}
+  else{const m=DATA.months[sel];total=m.total;terr=m.territories;label=m.name+" 2026";}
+  document.getElementById("subtitle").textContent=`Период: ${label}`;
+  document.getElementById("cards").innerHTML=`
+    <div class="card"><div class="k">${fmt(total.total)}</div><div class="l">Всего обращений</div></div>
+    <div class="card done"><div class="k">${fmt(total.done)}</div><div class="l">Устранено</div></div>
+    <div class="card work"><div class="k">${fmt(total.work)}</div><div class="l">В работе</div></div>
+    <div class="card"><div class="k">${fmt(Object.keys(terr).length)}</div><div class="l">Территорий</div></div>`;
+  let th=`<tr><th>Территория</th><th class="num">Всего</th><th class="num">Устранено</th>
+          <th class="num">В работе</th><th>Доля устранённых</th></tr>`;
+  let rows=Object.entries(terr).map(([t,a])=>{
+    const pct=a.total?Math.round(a.done/a.total*100):0;
+    return `<tr><td>${t}</td><td class="num">${fmt(a.total)}</td>
+      <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
+      <td class="num"><span class="pill work">${fmt(a.work)}</span></td>
+      <td><div class="bar"><i style="width:${pct}%"></i></div><span class="hint">${pct}%</span></td></tr>`;
+  }).join("");
+  rows+=`<tr><td><b>Итого</b></td><td class="num"><b>${fmt(total.total)}</b></td>
+    <td class="num"><b>${fmt(total.done)}</b></td><td class="num"><b>${fmt(total.work)}</b></td><td></td></tr>`;
+  document.getElementById("terrTable").innerHTML=th+rows;
 
-wb = load_workbook(SRC, data_only=True)
-ws = wb.active
-rows = list(ws.iter_rows(values_only=True))
-header = [norm(c) for c in rows[0]]
-idx = {h: i for i, h in enumerate(header)}
-
-def col(r, name):
-    i = idx.get(name)
-    return r[i] if i is not None and i < len(r) else None
-
-records = []
-skipped = 0
-for r in rows[1:]:
-    if not r or not col(r, "Номер заявки"):
-        continue
-    dt = parse_date(col(r, "Дата публикации сообщения"))
-    if not dt:
-        skipped += 1
-        continue
-    d = dt.strftime("%Y-%m-%d")
-    m = dt.strftime("%Y-%m")
-    if not m.startswith("2026-"):
-        continue
-    records.append({
-        "id": str(col(r, "Номер заявки")),
-        "date": d,
-        "month": m,
-        "territory": norm(col(r, "Название объекта")) or "Не указано",
-        "user": norm(col(r, "Пользователь")) or "Аноним",
-        "status_raw": norm(col(r, "Статус решения проблемы по заявке")),
-        "status": grp(col(r, "Статус решения проблемы по заявке")),
-    })
-
-last_date = max(x["date"] for x in records) if records else None
-territories = sorted({x["territory"] for x in records})
-
-def agg(items):
-    t = len(items)
-    d = sum(1 for x in items if x["status"] == "done")
-    return {"total": t, "done": d, "work": t - d}
-
-out = {
-    "generated_from": SRC,
-    "last_date": last_date,
-    "total": agg(records),
-    "territories": {t: agg([x for x in records if x["territory"] == t]) for t in territories},
-    "months": {},
-    "users": {"year": {}, "by_month": {}},
+  let mh=`<tr><th>Месяц</th><th class="num">Всего</th><th class="num">Устранено</th><th class="num">В работе</th></tr>`;
+  let mr=MONTHS.map((m,i)=>{const a=DATA.months[m].total;
+    return `<tr><td>${MONTH_NAMES[i]}</td><td class="num">${fmt(a.total)}</td>
+      <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
+      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`;}).join("");
+  document.getElementById("monthTable").innerHTML=mh+mr;
+  renderUsers();
+}
+function renderUsers(){
+  const ty=document.getElementById("userTerrYear").value;
+  const tm=document.getElementById("userTerrMonth").value;
+  const sel=document.getElementById("monthSel").value;
+  const y=DATA.users.year[ty]||[];
+  document.getElementById("usersYear").innerHTML=y.length?
+    y.map(([u,c])=>`<div class="top-user"><span>${u}</span><b>${c}</b></div>`).join(""):
+    `<div class="hint">Нет данных</div>`;
+  const mk=sel==="all"?"2026-12":sel;
+  const m=(DATA.users.by_month[tm]&&DATA.users.by_month[tm][mk])||[];
+  document.getElementById("usersMonth").innerHTML=m.length?
+    m.map(([u,c])=>`<div class="top-user"><span>${u}</span><b>${c}</b></div>`).join(""):
+    `<div class="hint">Нет данных за месяц</div>`;
 }
 
-for m, name in zip(MONTHS, MONTH_NAMES):
-    items = [x for x in records if x["month"] == m]
-    out["months"][m] = {
-        "name": name,
-        "total": agg(items),
-        "territories": {t: agg([x for x in items if x["territory"] == t]) for t in territories},
-    }
-
-for t in territories:
-    items = [x for x in records if x["territory"] == t]
-    out["users"]["year"][t] = Counter(x["user"] for x in items).most_common(10)
-    out["users"]["by_month"][t] = {
-        m: Counter(x["user"] for x in items if x["month"] == m).most_common(10)
-        for m in MONTHS
-    }
-
-with open(OUT, "w", encoding="utf-8") as f:
-    json.dump(out, f, ensure_ascii=False, indent=2)
-
-# диагностика по месяцам
-print("OK ->", OUT)
-print("записей:", len(records), "| пропущено без даты:", skipped, "| последняя дата:", last_date)
-for m, name in zip(MONTHS, MONTH_NAMES):
-    a = out["months"][m]["total"]
-    print(f"  {name:10s} всего={a['total']:4d}  устранено={a['done']:4d}  в работе={a['work']:4d}")
+/* редактор */
+let EDIT=null;
+function toggleEdit(on){
+  document.getElementById("view").classList.toggle("hidden",on);
+  document.getElementById("editor").classList.toggle("hidden",!on);
+  document.getElementById("editBtn").classList.toggle("hidden",on);
+  if(on){EDIT=JSON.parse(JSON.stringify(DATA));renderEdit();}
+}
+function renderEdit(){
+  const t=Object.keys(EDIT.territories);
+  let h=`<h3>Итог за год (по ${EDIT.last_date})</h3>
+    <table><tr><th>Территория</th><th>Всего</th><th>Устранено</th><th>В работе</th></tr>`;
+  t.forEach(ter=>{const a=EDIT.territories[ter];
+    h+=`<tr><td>${ter}</td>
+      <td><input type="number" data-k="terr" data-t="${ter}" data-f="total" value="${a.total}"></td>
+      <td><input type="number" data-k="terr" data-t="${ter}" data-f="done" value="${a.done}"></td>
+      <td><input type="number" data-k="terr" data-t="${ter}" data-f="work" value="${a.work}"></td></tr>`;});
+  h+=`</table><h3>Всего за год</h3>
+    <table><tr><th>Всего</th><th>Устранено</th><th>В работе</th></tr>
+    <tr><td><input type="number" data-k="total" data-f="total" value="${EDIT.total.total}"></td>
+        <td><input type="number" data-k="total" data-f="done" value="${EDIT.total.done}"></td>
+        <td><input type="number" data-k="total" data-f="work" value="${EDIT.total.work}"></td></tr></table>
+    <h3>Последняя дата</h3><input type="text" data-k="last_date" value="${EDIT.last_date}">`;
+  document.getElementById("editFields").innerHTML=h;
+}
+function saveEdit(){
+  document.querySelectorAll("#editFields input").forEach(inp=>{
+    const v=inp.type==="number"?Number(inp.value)||0:inp.value;
+    if(inp.dataset.k==="terr")EDIT.territories[inp.dataset.t][inp.dataset.f]=v;
+    else if(inp.dataset.k==="total")EDIT.total[inp.dataset.f]=v;
+    else if(inp.dataset.k==="last_date")EDIT.last_date=v;
+  });
+  DATA=EDIT;localStorage.setItem(LS_KEY,JSON.stringify(DATA));
+  toggleEdit(false);render();
+}
+function exportJSON(){
+  const b=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="data.json";a.click();
+}
+function importJSON(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{DATA=JSON.parse(r.result);localStorage.setItem(LS_KEY,JSON.stringify(DATA));
+    toggleEdit(false);render();};
+  r.readAsText(f);
+}
+load();
+</script>
+</body>
+</html>
