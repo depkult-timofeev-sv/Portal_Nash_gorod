@@ -3,65 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ОИВ · Сообщения 2026</title>
+<title>Статистика по порталу «Наш город»</title>
 <style>
-  :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--txt:#e2e8f0;--muted:#94a3b8;
-        --done:#22c55e;--work:#f59e0b;--accent:#38bdf8;--line:#334155}
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --card2:#eef3fa; --txt:#16233a; --muted:#5b6b82;
+    --done:#15803d; --work:#b45309; --accent:#0ea5e9; --line:#dbe5f0;
+    --red:#dc2626; --green:#16a34a;
+  }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
-       background:var(--bg);color:var(--txt)}
-  header{padding:28px 24px 12px;max-width:1200px;margin:0 auto}
-  h1{margin:0 0 6px;font-size:26px}.sub{color:var(--muted);font-size:14px}
-  main{max-width:1200px;margin:0 auto;padding:16px 24px 60px}
+       background:linear-gradient(180deg,#eaf4ff 0%, #f7fbff 40%, #ffffff 100%);
+       color:var(--txt);min-height:100vh;position:relative;overflow-x:hidden}
+  /* новогодние снежинки */
+  .snow{position:fixed;top:-10px;color:#9ec9ff;font-size:18px;opacity:.6;pointer-events:none;
+        animation:fall linear infinite;z-index:0}
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+  header{padding:28px 24px 8px;max-width:1200px;margin:0 auto;position:relative;z-index:1}
+  h1{margin:0 0 6px;font-size:28px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:14px}
+  .clock{position:absolute;right:24px;top:28px;font-size:14px;color:var(--muted);
+         background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  main{max-width:1200px;margin:0 auto;padding:12px 24px 60px;position:relative;z-index:1}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .card .k{font-size:34px;font-weight:700}.card .l{color:var(--muted);font-size:13px;margin-top:4px}
-  .card.done .k{color:var(--done)}.card.work .k{color:var(--work)}
-  section{margin-top:34px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;
+        box-shadow:0 6px 18px rgba(14,165,233,.06)}
+  .card .k{font-size:34px;font-weight:800}
+  .card .l{color:var(--muted);font-size:13px;margin-top:4px}
+  .card.done .k{color:var(--done)}
+  .card.work .k{color:var(--work)}
+  section{margin-top:32px}
   h2{font-size:19px;margin:0 0 12px;border-left:4px solid var(--accent);padding-left:10px}
-  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:14px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;
+        overflow:hidden;font-size:14px;box-shadow:0 6px 18px rgba(14,165,233,.05)}
   th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
-  th{background:var(--card2);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  th{background:var(--card2);color:var(--muted);font-weight:700;font-size:12px;
+     text-transform:uppercase;letter-spacing:.03em;cursor:pointer;user-select:none}
+  th:hover{color:var(--txt)}
+  th .arrow{font-size:11px;opacity:.7}
   tr:last-child td{border-bottom:none}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
-  .pill.done{background:rgba(34,197,94,.18);color:#86efac}
-  .pill.work{background:rgba(245,158,11,.18);color:#fcd34d}
-  .bar{height:8px;border-radius:6px;background:#334155;overflow:hidden;min-width:70px}
-  .bar>i{display:block;height:100%;background:var(--accent)}
-  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-  select,button{background:var(--card2);color:var(--txt);border:1px solid var(--line);
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.done{background:#dcfce7;color:#166534}
+  .pill.work{background:#fef3c7;color:#92400e}
+  .bar{height:8px;border-radius:6px;background:#e2e8f0;overflow:hidden;min-width:80px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#0ea5e9)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  select,button{background:var(--card);color:var(--txt);border:1px solid var(--line);
                 border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
-  button.primary{background:var(--accent);color:#082f49;border:none;font-weight:700}
+  button.primary{background:var(--accent);color:#fff;border:none;font-weight:700}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}.clock{position:static;display:inline-block;margin-top:8px}}
   .hint{color:var(--muted);font-size:13px;margin-top:6px}
   .top-user{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
-  .top-user:last-child{border-bottom:none}.hidden{display:none}
+  .top-user:last-child{border-bottom:none}
+  .hidden{display:none}
   input[type=number],input[type=text]{width:100%;background:var(--card2);color:var(--txt);
     border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+  .snowman{position:fixed;right:18px;bottom:12px;font-size:40px;z-index:0;opacity:.85;pointer-events:none}
 </style>
 </head>
 <body>
+<div id="snowContainer"></div>
+<div class="snowman">⛄</div>
+
 <header>
-  <h1>ОИВ · Сообщения 2026</h1>
-  <div class="sub" id="subtitle">Загрузка…</div>
+  <h1>Статистика по порталу «Наш город»</h1>
+  <div class="sub" id="subtitle">Период с января по декабрь</div>
+  <div class="clock" id="clock"></div>
 </header>
+
 <main>
   <div class="controls">
     <select id="monthSel"></select>
+    <select id="terrSel"><option value="all">Все территории</option></select>
     <button id="editBtn" class="primary">✎ Редактировать данные</button>
   </div>
 
   <div id="view">
     <div class="cards" id="cards"></div>
-    <section><h2>По территориям</h2><table id="terrTable"></table></section>
-    <section><h2>По месяцам 2026</h2><table id="monthTable"></table></section>
+
+    <section>
+      <h2>По территориям</h2>
+      <table id="terrTable"></table>
+      <div class="hint">Клик по заголовку столбца — сортировка. По умолчанию — по числу обращений (больше → меньше).</div>
+    </section>
+
+    <section>
+      <h2>По месяцам 2026</h2>
+      <table id="monthTable"></table>
+      <div class="hint">Клик по заголовку — сортировка по количеству обращений.</div>
+    </section>
+
     <section class="grid2">
-      <div><h2>Топ пользователей за год</h2>
-        <select id="userTerrYear"></select><div id="usersYear"></div></div>
-      <div><h2>Топ пользователей за месяц</h2>
-        <select id="userTerrMonth"></select><div id="usersMonth"></div></div>
+      <div>
+        <h2>Топ пользователей за год</h2>
+        <select id="userTerrYear"></select>
+        <div id="usersYear"></div>
+      </div>
+      <div>
+        <h2>Топ пользователей за месяц</h2>
+        <select id="userTerrMonth"></select>
+        <div id="usersMonth"></div>
+      </div>
     </section>
   </div>
 
@@ -85,8 +128,34 @@ const MONTHS=["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06",
               "2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"];
 const MONTH_NAMES=["Январь","Февраль","Март","Апрель","Май","Июнь",
                    "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-const LS_KEY="oiv_data_v1";
+const LS_KEY="oiv_data_v2";
 let DATA=null;
+let sortTerr={key:"total",dir:-1};   // по умолчанию total ↓
+let sortMonth={key:"total",dir:-1};
+
+/* снежинки */
+(function snow(){
+  const c=document.getElementById("snowContainer");
+  for(let i=0;i<28;i++){
+    const s=document.createElement("div");
+    s.className="snow";
+    s.textContent=["❄","❅","❆"][i%3];
+    s.style.left=Math.random()*100+"vw";
+    s.style.fontSize=(12+Math.random()*14)+"px";
+    s.style.animationDuration=(8+Math.random()*12)+"s";
+    s.style.animationDelay=(-Math.random()*12)+"s";
+    c.appendChild(s);
+  }
+})();
+
+/* часы */
+function tick(){
+  const d=new Date();
+  document.getElementById("clock").textContent=
+    d.toLocaleDateString("ru-RU",{weekday:"short",day:"2-digit",month:"long",year:"numeric"})+
+    " · "+d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+setInterval(tick,1000); tick();
 
 async function load(){
   const local=localStorage.getItem(LS_KEY);
@@ -94,14 +163,22 @@ async function load(){
   else{const r=await fetch("data.json",{cache:"no-store"});DATA=await r.json();}
   initUI();render();
 }
+
 function initUI(){
   const ms=document.getElementById("monthSel");
   ms.innerHTML=`<option value="all">Весь год</option>`+
     MONTHS.map((m,i)=>`<option value="${m}">${MONTH_NAMES[i]} 2026</option>`).join("");
   ms.onchange=render;
-  const opts=Object.keys(DATA.territories).map(t=>`<option>${t}</option>`).join("");
+
+  const ts=document.getElementById("terrSel");
+  const opts=Object.keys(DATA.territories).map(t=>`<option value="${t}">${t}</option>`).join("");
+  ts.innerHTML=`<option value="all">Все территории</option>`+opts;
+  ts.onchange=render;
+
   const ty=document.getElementById("userTerrYear"),tm=document.getElementById("userTerrMonth");
-  ty.innerHTML=opts;tm.innerHTML=opts;ty.onchange=renderUsers;tm.onchange=renderUsers;
+  ty.innerHTML=opts;tm.innerHTML=opts;
+  ty.onchange=renderUsers;tm.onchange=renderUsers;
+
   document.getElementById("editBtn").onclick=()=>toggleEdit(true);
   document.getElementById("cancelBtn").onclick=()=>toggleEdit(false);
   document.getElementById("saveBtn").onclick=saveEdit;
@@ -109,40 +186,90 @@ function initUI(){
   document.getElementById("importBtn").onclick=()=>document.getElementById("fileInput").click();
   document.getElementById("fileInput").onchange=importJSON;
 }
+
 const fmt=n=>new Intl.NumberFormat("ru-RU").format(n);
 
 function render(){
   const sel=document.getElementById("monthSel").value;
+  const tsel=document.getElementById("terrSel").value;
+
   let total,terr,label;
-  if(sel==="all"){total=DATA.total;terr=DATA.territories;label=`с начала года по ${DATA.last_date}`;}
+  if(sel==="all"){total=DATA.total;terr=DATA.territories;label="Период с января по декабрь";}
   else{const m=DATA.months[sel];total=m.total;terr=m.territories;label=m.name+" 2026";}
-  document.getElementById("subtitle").textContent=`Период: ${label}`;
+  document.getElementById("subtitle").textContent=label;
+
+  // фильтр по территории
+  let rowsArr=Object.entries(terr);
+  if(tsel!=="all") rowsArr=rowsArr.filter(([t])=>t===tsel);
+
+  // карточки с учётом фильтра территории
+  const sum={total:0,done:0,work:0};
+  rowsArr.forEach(([,a])=>{sum.total+=a.total;sum.done+=a.done;sum.work+=a.work;});
+
   document.getElementById("cards").innerHTML=`
-    <div class="card"><div class="k">${fmt(total.total)}</div><div class="l">Всего обращений</div></div>
-    <div class="card done"><div class="k">${fmt(total.done)}</div><div class="l">Устранено</div></div>
-    <div class="card work"><div class="k">${fmt(total.work)}</div><div class="l">В работе</div></div>
-    <div class="card"><div class="k">${fmt(Object.keys(terr).length)}</div><div class="l">Территорий</div></div>`;
-  let th=`<tr><th>Территория</th><th class="num">Всего</th><th class="num">Устранено</th>
-          <th class="num">В работе</th><th>Доля устранённых</th></tr>`;
-  let rows=Object.entries(terr).map(([t,a])=>{
+    <div class="card"><div class="k">${fmt(sum.total)}</div><div class="l">Всего обращений</div></div>
+    <div class="card done"><div class="k">${fmt(sum.done)}</div><div class="l">Устранено</div></div>
+    <div class="card work"><div class="k">${fmt(sum.work)}</div><div class="l">В работе</div></div>
+    <div class="card"><div class="k">${fmt(rowsArr.length)}</div><div class="l">Территорий</div></div>`;
+
+  // сортировка территорий
+  rowsArr.sort((a,b)=>{
+    const va=sortTerr.key==="total"?a[1].total:sortTerr.key==="done"?a[1].done:
+             sortTerr.key==="work"?a[1].work:(a[1].done/Math.max(a[1].total,1));
+    const vb=sortTerr.key==="total"?b[1].total:sortTerr.key==="done"?b[1].done:
+             sortTerr.key==="work"?b[1].work:(b[1].done/Math.max(b[1].total,1));
+    return (va-vb)*sortTerr.dir;
+  });
+
+  const arrow=k=>sortTerr.key===k?(sortTerr.dir<0?" ↓":" ↑"):"";
+  let th=`<tr>
+    <th>Территория</th>
+    <th class="num" data-sort="total">Всего${arrow("total")}</th>
+    <th class="num" data-sort="done">Устранено${arrow("done")}</th>
+    <th class="num" data-sort="work">В работе${arrow("work")}</th>
+    <th>Доля устранённых</th></tr>`;
+  let rows=rowsArr.map(([t,a])=>{
     const pct=a.total?Math.round(a.done/a.total*100):0;
     return `<tr><td>${t}</td><td class="num">${fmt(a.total)}</td>
       <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
       <td class="num"><span class="pill work">${fmt(a.work)}</span></td>
       <td><div class="bar"><i style="width:${pct}%"></i></div><span class="hint">${pct}%</span></td></tr>`;
   }).join("");
-  rows+=`<tr><td><b>Итого</b></td><td class="num"><b>${fmt(total.total)}</b></td>
-    <td class="num"><b>${fmt(total.done)}</b></td><td class="num"><b>${fmt(total.work)}</b></td><td></td></tr>`;
+  rows+=`<tr><td><b>Итого</b></td><td class="num"><b>${fmt(sum.total)}</b></td>
+    <td class="num"><b>${fmt(sum.done)}</b></td><td class="num"><b>${fmt(sum.work)}</b></td><td></td></tr>`;
   document.getElementById("terrTable").innerHTML=th+rows;
+  document.querySelectorAll("#terrTable th[data-sort]").forEach(el=>{
+    el.onclick=()=>{const k=el.dataset.sort;
+      if(sortTerr.key===k)sortTerr.dir*=-1;else{sortTerr.key=k;sortTerr.dir=-1;}
+      render();};
+  });
 
-  let mh=`<tr><th>Месяц</th><th class="num">Всего</th><th class="num">Устранено</th><th class="num">В работе</th></tr>`;
-  let mr=MONTHS.map((m,i)=>{const a=DATA.months[m].total;
-    return `<tr><td>${MONTH_NAMES[i]}</td><td class="num">${fmt(a.total)}</td>
+  // таблица месяцев
+  let mArr=MONTHS.map((m,i)=>({m,name:MONTH_NAMES[i],...DATA.months[m].total}));
+  mArr.sort((a,b)=>{
+    const va=sortMonth.key==="total"?a.total:sortMonth.key==="done"?a.done:a.work;
+    const vb=sortMonth.key==="total"?b.total:sortMonth.key==="done"?b.done:b.work;
+    return (va-vb)*sortMonth.dir;
+  });
+  const marr=k=>sortMonth.key===k?(sortMonth.dir<0?" ↓":" ↑"):"";
+  let mh=`<tr>
+    <th>Месяц</th>
+    <th class="num" data-sort="total">Всего${marr("total")}</th>
+    <th class="num" data-sort="done">Устранено${marr("done")}</th>
+    <th class="num" data-sort="work">В работе${marr("work")}</th></tr>`;
+  let mr=mArr.map(a=>`<tr><td>${a.name}</td><td class="num">${fmt(a.total)}</td>
       <td class="num"><span class="pill done">${fmt(a.done)}</span></td>
-      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`;}).join("");
+      <td class="num"><span class="pill work">${fmt(a.work)}</span></td></tr>`).join("");
   document.getElementById("monthTable").innerHTML=mh+mr;
+  document.querySelectorAll("#monthTable th[data-sort]").forEach(el=>{
+    el.onclick=()=>{const k=el.dataset.sort;
+      if(sortMonth.key===k)sortMonth.dir*=-1;else{sortMonth.key=k;sortMonth.dir=-1;}
+      render();};
+  });
+
   renderUsers();
 }
+
 function renderUsers(){
   const ty=document.getElementById("userTerrYear").value;
   const tm=document.getElementById("userTerrMonth").value;
@@ -179,8 +306,7 @@ function renderEdit(){
     <table><tr><th>Всего</th><th>Устранено</th><th>В работе</th></tr>
     <tr><td><input type="number" data-k="total" data-f="total" value="${EDIT.total.total}"></td>
         <td><input type="number" data-k="total" data-f="done" value="${EDIT.total.done}"></td>
-        <td><input type="number" data-k="total" data-f="work" value="${EDIT.total.work}"></td></tr></table>
-    <h3>Последняя дата</h3><input type="text" data-k="last_date" value="${EDIT.last_date}">`;
+        <td><input type="number" data-k="total" data-f="work" value="${EDIT.total.work}"></td></tr></table>`;
   document.getElementById("editFields").innerHTML=h;
 }
 function saveEdit(){
@@ -188,7 +314,6 @@ function saveEdit(){
     const v=inp.type==="number"?Number(inp.value)||0:inp.value;
     if(inp.dataset.k==="terr")EDIT.territories[inp.dataset.t][inp.dataset.f]=v;
     else if(inp.dataset.k==="total")EDIT.total[inp.dataset.f]=v;
-    else if(inp.dataset.k==="last_date")EDIT.last_date=v;
   });
   DATA=EDIT;localStorage.setItem(LS_KEY,JSON.stringify(DATA));
   toggleEdit(false);render();
