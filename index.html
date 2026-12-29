@@ -1,0 +1,119 @@
+# build_data.py  |  pip install openpyxl
+import json, re
+from collections import Counter
+from datetime import datetime, date
+from openpyxl import load_workbook
+
+SRC = "ОИВ Сообщения 2026-12-28 ID-15116210.xlsx"
+OUT = "data.json"
+
+DONE = {"Проблема устранена", "Приняты меры", "Опровержение проблемы"}
+MONTHS = [f"2026-{m:02d}" for m in range(1, 13)]
+MONTH_NAMES = ["Январь","Февраль","Март","Апрель","Май","Июнь",
+               "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"]
+
+def norm(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip()
+
+def grp(s):
+    return "done" if norm(s) in DONE else "work"
+
+def parse_date(v):
+    """Возвращает datetime или None. Поддерживает datetime, date, строки."""
+    if isinstance(v, datetime):
+        return v
+    if isinstance(v, date):
+        return datetime(v.year, v.month, v.day)
+    if isinstance(v, (int, float)):
+        # Excel serial date
+        from openpyxl.utils.datetime import from_excel
+        try:
+            return from_excel(v)
+        except Exception:
+            return None
+    s = norm(v)
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d",
+                "%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(s[:19], fmt)
+        except ValueError:
+            continue
+    return None
+
+wb = load_workbook(SRC, data_only=True)
+ws = wb.active
+rows = list(ws.iter_rows(values_only=True))
+header = [norm(c) for c in rows[0]]
+idx = {h: i for i, h in enumerate(header)}
+
+def col(r, name):
+    i = idx.get(name)
+    return r[i] if i is not None and i < len(r) else None
+
+records = []
+skipped = 0
+for r in rows[1:]:
+    if not r or not col(r, "Номер заявки"):
+        continue
+    dt = parse_date(col(r, "Дата публикации сообщения"))
+    if not dt:
+        skipped += 1
+        continue
+    d = dt.strftime("%Y-%m-%d")
+    m = dt.strftime("%Y-%m")
+    if not m.startswith("2026-"):
+        continue
+    records.append({
+        "id": str(col(r, "Номер заявки")),
+        "date": d,
+        "month": m,
+        "territory": norm(col(r, "Название объекта")) or "Не указано",
+        "user": norm(col(r, "Пользователь")) or "Аноним",
+        "status_raw": norm(col(r, "Статус решения проблемы по заявке")),
+        "status": grp(col(r, "Статус решения проблемы по заявке")),
+    })
+
+last_date = max(x["date"] for x in records) if records else None
+territories = sorted({x["territory"] for x in records})
+
+def agg(items):
+    t = len(items)
+    d = sum(1 for x in items if x["status"] == "done")
+    return {"total": t, "done": d, "work": t - d}
+
+out = {
+    "generated_from": SRC,
+    "last_date": last_date,
+    "total": agg(records),
+    "territories": {t: agg([x for x in records if x["territory"] == t]) for t in territories},
+    "months": {},
+    "users": {"year": {}, "by_month": {}},
+}
+
+for m, name in zip(MONTHS, MONTH_NAMES):
+    items = [x for x in records if x["month"] == m]
+    out["months"][m] = {
+        "name": name,
+        "total": agg(items),
+        "territories": {t: agg([x for x in items if x["territory"] == t]) for t in territories},
+    }
+
+for t in territories:
+    items = [x for x in records if x["territory"] == t]
+    out["users"]["year"][t] = Counter(x["user"] for x in items).most_common(10)
+    out["users"]["by_month"][t] = {
+        m: Counter(x["user"] for x in items if x["month"] == m).most_common(10)
+        for m in MONTHS
+    }
+
+with open(OUT, "w", encoding="utf-8") as f:
+    json.dump(out, f, ensure_ascii=False, indent=2)
+
+# диагностика по месяцам
+print("OK ->", OUT)
+print("записей:", len(records), "| пропущено без даты:", skipped, "| последняя дата:", last_date)
+for m, name in zip(MONTHS, MONTH_NAMES):
+    a = out["months"][m]["total"]
+    print(f"  {name:10s} всего={a['total']:4d}  устранено={a['done']:4d}  в работе={a['work']:4d}")
