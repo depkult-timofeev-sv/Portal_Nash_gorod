@@ -188,7 +188,7 @@ const MONTHS=["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06",
               "2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"];
 const MONTH_NAMES=["Январь","Февраль","Март","Апрель","Май","Июнь",
                    "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-const LS_KEY="oiv_data_v4";
+const LS_KEY="oiv_data_v5";
 let DATA=null;
 
 (function snow(){
@@ -259,7 +259,6 @@ function render(){
   document.getElementById("noteUserMonth").textContent =
     `Самые активные пользователи за ${sel==="all"?"декабрь 2026":DATA.months[sel].name.toLowerCase()+" 2026"}${tsel==="all"?" (выберите территорию в списке ниже)":" — "+tsel}.`;
 
-  // данные по территориям за выбранный период
   let terr = sel==="all" ? DATA.territories : DATA.months[sel].territories;
   let topics = sel==="all" ? (DATA.topics||{}) : (DATA.months[sel].topics||{});
 
@@ -275,7 +274,7 @@ function render(){
     <div class="card work"><div class="k">${fmt(sum.work)}</div><div class="l">В работе</div></div>
     <div class="card terr"><div class="k">${fmt(tsel==="all"?rowsArr.length:1)}</div><div class="l">${tsel==="all"?"Территорий":"Выбранная территория"}</div></div>`;
 
-  // таблица территорий
+  // Территории
   rowsArr.sort((a,b)=>b[1].total-a[1].total);
   let th=`<tr><th>Территория</th><th class="num">Всего ↓</th>
           <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
@@ -286,7 +285,7 @@ function render(){
     <td class="num">${fmt(sum.done)}</td><td class="num">${fmt(sum.work)}</td></tr>`;
   document.getElementById("terrTable").innerHTML=th+rows;
 
-  // таблица месяцев: строго январь → декабрь, с учётом выбранной территории
+  // Месяцы: строго январь → декабрь
   let mh=`<tr><th>Месяц</th><th class="num">Всего</th>
           <th class="num">Устранено</th><th class="num">В работе</th></tr>`;
   let mr=MONTHS.map((m,i)=>{
@@ -302,15 +301,15 @@ function render(){
   }).join("");
   document.getElementById("monthTable").innerHTML=mh+mr;
 
-  // проблемные темы: с учётом территории и месяца
-  let topicArr=Object.entries(topics);
-  if(tsel!=="all"){
-    // пересчитать по территории из общей базы, если в data.json темы не разбиты по территориям
-    topicArr=Object.entries(topics); // topics уже отфильтрованы по месяцу, но не по территории
-    // если в data.json есть разбивка по территориям — используем её
-    if(sel==="all" && DATA.topics_by_territory && DATA.topics_by_territory[tsel]){
-      topicArr=Object.entries(DATA.topics_by_territory[tsel]);
-    }
+  // Проблемные темы: с учётом территории и месяца
+  let topicArr;
+  if (tsel === "all") {
+    topicArr = Object.entries(topics);
+  } else {
+    const byTerr = sel === "all"
+      ? (DATA.topics_by_territory || {})[tsel]
+      : (DATA.months[sel].topics_by_territory || {})[tsel];
+    topicArr = Object.entries(byTerr || {});
   }
   topicArr.sort((a,b)=>b[1].total-a[1].total);
 
