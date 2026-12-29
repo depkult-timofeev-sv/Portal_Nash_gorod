@@ -1,0 +1,28 @@
+{
+  "generated_from": "ОИВ Сообщения 2026-12-28 ID-15116210.xlsx",
+  "last_date": "2026-12-27",
+  "total": { "total": 0, "done": 0, "work": 0 },
+  "territories": {
+    "Природно-исторический парк Битцевский лес": { "total": 0, "done": 0, "work": 0 },
+    "Ландшафтный заказник «Теплый стан»": { "total": 0, "done": 0, "work": 0 },
+    "Ландшафтный заказник «Тропаревский»": { "total": 0, "done": 0, "work": 0 },
+    "Природно-исторический парк «Москворецкий»": { "total": 0, "done": 0, "work": 0 },
+    "Природный заказник «Жулебинский»": { "total": 0, "done": 0, "work": 0 },
+    "Памятник природы «Серебряный Бор»": { "total": 0, "done": 0, "work": 0 }
+  },
+  "months": {
+    "2026-01": { "name": "Январь",   "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-02": { "name": "Февраль",  "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-03": { "name": "Март",     "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-04": { "name": "Апрель",   "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-05": { "name": "Май",      "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-06": { "name": "Июнь",     "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-07": { "name": "Июль",     "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-08": { "name": "Август",   "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-09": { "name": "Сентябрь", "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-10": { "name": "Октябрь",  "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-11": { "name": "Ноябрь",   "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} },
+    "2026-12": { "name": "Декабрь",  "total": { "total": 0, "done": 0, "work": 0 }, "territories": {} }
+  },
+  "users": { "year": {}, "by_month": {} }
+}
